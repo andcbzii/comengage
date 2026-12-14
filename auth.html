@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · COMENGage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Press+Start+2P&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="center-page">
+    <main class="hero">
+        <div class="lockup compact">
+            <span data-chip></span>
+            <div class="lockup-text">
+            <h1 class="brand-pixel">COMENGAGE</h1>
+            <p class="tagline-pixel">Don't hesitate, let's come engage</p>
+            </div>
+        </div>
+
+    <section class="glass auth" aria-label="Log in or register">
+      <div class="switch" role="tablist">
+        <button role="tab" id="tabLogin" aria-selected="true">Login</button>
+        <button role="tab" id="tabReg" aria-selected="false">Register</button>
+      </div>
+
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="user">Username</label>
+          <input id="user" autocomplete="username" required>
+        </div>
+
+        <div class="field">
+          <label for="pass">Password</label>
+          <input id="pass" type="password" autocomplete="current-password" required>
+        </div>
+
+        <ul class="rules" id="rules" hidden>
+          <li data-rule="len">At least 8 characters</li>
+          <li data-rule="upper">An uppercase letter (A-Z)</li>
+          <li data-rule="lower">A lowercase letter (a-z)</li>
+          <li data-rule="num">A number (0-9)</li>
+          <li data-rule="sym">A special character (! @ # $ %)</li>
+        </ul>
+
+        <div class="field" id="confirmRow" hidden>
+          <label for="pass2">Confirm password</label>
+          <input id="pass2" type="password" autocomplete="new-password">
+        </div>
+        <p class="match" id="matchMsg" aria-live="polite"></p>
+
+        <p class="msg" id="msg" role="alert"></p>
+        <button class="btn" id="submit" type="submit" style="width:100%">Login</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    /* Demo accounts live in this browser only (localStorage). A real site needs a server. */
+    let mode = "login";
+    const msg = document.getElementById("msg");
+    const confirmRow = document.getElementById("confirmRow");
+    const passEl = document.getElementById("pass");
+    const pass2El = document.getElementById("pass2");
+
+    /* ---- password rules ---- */
+    const RULES = {
+      len:   p => p.length >= 8,
+      upper: p => /[A-Z]/.test(p),
+      lower: p => /[a-z]/.test(p),
+      num:   p => /[0-9]/.test(p),
+      sym:   p => /[^A-Za-z0-9]/.test(p)
+    };
+    function passwordOk(p) { return Object.values(RULES).every(check => check(p)); }
+
+    function checkLive() {
+    const p = passEl.value, c = pass2El.value;
+
+    /* show the checklist only in Register mode, and only once something is typed */
+    document.getElementById("rules").hidden = (mode === "login" || p === "");
+
+    document.querySelectorAll("#rules li").forEach(li =>
+        li.classList.toggle("ok", RULES[li.dataset.rule](p)));
+
+    const m = document.getElementById("matchMsg");
+    if (mode === "register" && c) {
+        const same = c === p;
+        m.textContent = same ? "Passwords match" : "Passwords do not match";
+        m.className = "match " + (same ? "ok" : "bad");
+    } else {
+        m.textContent = "";
+        m.className = "match";
+    }
+    }
+    passEl.addEventListener("input", checkLive);
+    pass2El.addEventListener("input", checkLive);
+
+    /* ---- Login / Register tabs ---- */
+    function setMode(m) {
+      mode = m;
+      document.getElementById("tabLogin").setAttribute("aria-selected", m === "login");
+      document.getElementById("tabReg").setAttribute("aria-selected", m === "register");
+      confirmRow.hidden = m === "login";
+      document.getElementById("submit").textContent = m === "login" ? "Login" : "Register";
+      msg.textContent = "";
+      checkLive();
+    }
+    document.getElementById("tabLogin").onclick = () => setMode("login");
+    document.getElementById("tabReg").onclick = () => setMode("register");
+
+    /* ---- saving accounts (demo) ---- */
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    function users() {
+      try { return JSON.parse(localStorage.getItem("cg_users")) || {}; } catch (e) { return {}; }
+    }
+
+    document.getElementById("form").addEventListener("submit", async e => {
+      e.preventDefault();
+      msg.className = "msg";
+      const name = document.getElementById("user").value.trim();
+      const pass = passEl.value;
+      if (!name || !pass) { msg.textContent = "Enter a username and password."; return; }
+
+      const all = users();
+      const h = await sha256(pass);
+
+      if (mode === "register") {
+        if (!passwordOk(pass)) { msg.textContent = "Your password does not meet all the requirements."; return; }
+        if (pass !== pass2El.value) { msg.textContent = "Passwords do not match."; return; }
+        if (all[name]) { msg.textContent = "That username is taken."; return; }
+        all[name] = h;
+        localStorage.setItem("cg_users", JSON.stringify(all));
+        setUser(name);
+        location.href = "about.html";
+      } else {
+        if (all[name] !== h) { msg.textContent = "Wrong username or password."; return; }
+        setUser(name);
+        location.href = "home.html";
+      }
+    });
+  </script>
+</body>
+</html>
