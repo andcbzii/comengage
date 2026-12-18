@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study · COMENGage</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-app>
+  <div class="crumb"><a class="bk" href="home.html" aria-label="Back">←</a><span class="lbl" id="cl"></span><input id="search" type="search" placeholder="Search subjects" aria-label="Search subjects"></div>
+  <main class="wrap center">
+    <div class="seg" id="seg" data-reveal></div>
+    <div class="folders" id="grid"></div>
+  </main>
+  <script src="js/app.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    const mode = params.get("mode") === "compete" ? "compete" : "cpeskwela";
+    $("#cl").textContent = (mode === "compete" ? "COMPete" : "CPEskwela") + "...";
+    const PAL = [["#487bb9", "#fff"], ["#e5e0b6", "#1b2b44"], ["#2a4766", "#fff"], ["#a7a58b", "#1b2b44"], ["#fdef71", "#1b2b44"]];
+    let sem = 0, term = "";
+
+    function openFolder(s) {
+      if (mode === "compete" ? s.quiz : s.videos) location.href = `subject.html?mode=${mode}&id=${s.id}`;
+      else showModal({ title: "OPPS!", text: "This page is not yet available. Contact the creators to get access.",
+        actions: [{ label: "See Creators", href: "creators.html" }, { label: "Cancel", href: "home.html", cls: "red" }] });
+    }
+
+    function draw() {
+      const data = CURRICULUM[getYear()], names = Object.keys(data);
+      if (sem >= names.length) sem = 0;
+      $("#seg").innerHTML = names.map((n, i) => `<button data-i="${i}" aria-pressed="${i === sem}">${n}</button>`).join("");
+      const list = data[names[sem]].filter(s => (s.code + " " + s.name).toLowerCase().includes(term));
+      $("#grid").innerHTML = list.length ? list.map((s, i) => {
+        const [c, ink] = PAL[i % 5];
+        return `<button class="fd" data-id="${s.id}" style="--f:${c};--ink:${ink};--i:${i % 6}" data-reveal aria-label="${s.code} ${s.name}">
+          <span class="bk"><i class="tab"></i></span>
+          <span class="sh s3"><b></b><u></u><u></u><u class="sm"></u></span><span class="sh s2"><b></b><u></u><u></u><u class="sm"></u></span>
+          <span class="sh s1"><span class="fl">${s.code}</span><b></b><u></u><u></u><u class="sm"></u></span>
+          <span class="ft"><small>${s.code}</small><strong>${s.name}</strong></span></button>`;
+      }).join("") : "<p class='lead'>No subjects here yet. Coming soon!</p>";
+      initMotion($("#grid"));
+    }
+    $("#seg").onclick = e => { const b = e.target.closest("button"); if (b) { sem = +b.dataset.i; draw(); } };
+    $("#search").oninput = e => { term = e.target.value.trim().toLowerCase(); draw(); };
+    $("#grid").onclick = e => {
+      const f = e.target.closest(".fd"); if (!f) return;
+      if (matchMedia("(hover:none)").matches && !f.classList.contains("open")) {      /* phones: first tap opens, second tap goes in */
+        document.querySelectorAll(".fd.open").forEach(x => x.classList.remove("open")); f.classList.add("open"); return;
+      }
+      openFolder(findSubject(f.dataset.id));
+    };
+    window.onYear = () => { sem = 0; draw(); };
+    draw();
+  </script>
+</body>
+</html>

@@ -224,4 +224,127 @@ document.addEventListener("DOMContentLoaded", () => {
 /* ---- user (demo only, stored in this browser) ---- */
 function getUser() { try { return localStorage.getItem("cg_user"); } catch (e) { return null; } }
 function setUser(name) { try { localStorage.setItem("cg_user", name); } catch (e) {} }
-function logout() { try { localStorage.removeItem("cg_user"); } catch (e) {} location.href = "auth.html"; }
+function logout() { try { localStorage.removeItem("cg_user"); } catch (e) {} location.href = "auth.html?logout"; }
+/* ===== inner-page shell: top bar, slide menu, motion, popup ===== */
+function showModal({ title, text, actions }) {
+  const m = document.createElement("div");
+  m.className = "modal";
+  m.innerHTML = `<div class="modal-card glass" role="dialog" aria-modal="true"><div class="oops">!</div><h2></h2><p></p><div class="actions"></div></div>`;
+  m.querySelector("h2").textContent = title;
+  m.querySelector("p").textContent = text;
+  actions.forEach(a => {
+    const b = document.createElement("a");
+    b.className = "btn small " + (a.cls || ""); b.textContent = a.label; b.href = a.href || "#";
+    if (a.close) b.onclick = e => { e.preventDefault(); m.remove(); };
+    m.querySelector(".actions").append(b);
+  });
+  document.body.append(m);
+  requestAnimationFrame(() => m.classList.add("in"));
+  m.querySelector("a").focus();
+}
+
+function getYear() { try { const y = +localStorage.getItem("cg_year"); return y >= 1 && y <= 4 ? y : 1; } catch (e) { return 1; } }
+function setYear(y) { try { localStorage.setItem("cg_year", y); } catch (e) {} }
+const LIST_SVG = `<svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true" fill="#5b8def"><circle cx="4" cy="4" r="3"/><rect x="10" y="1" width="20" height="6" rx="3"/><circle cx="4" cy="12" r="3"/><rect x="10" y="9" width="20" height="6" rx="3"/><circle cx="4" cy="20" r="3"/><rect x="10" y="17" width="20" height="6" rx="3"/></svg>`;
+
+function initShell() {
+  const body = document.body;
+  if (!body.hasAttribute("data-app")) return;
+  if (!getUser()) { location.replace("auth.html"); return; }
+
+  const link = (href, icon, label, id = "") => `<a href="${href}" ${id}><span>${px(icon)}</span>${label}</a>`;
+  const tabs = ["1ST", "2ND", "3RD", "4TH"].map((t, i) =>
+    `<a href="#" data-y="${i + 1}" ${i + 1 === getYear() ? "aria-current=true" : ""}>${t} YEAR</a>`).join("");
+  body.insertAdjacentHTML("afterbegin", `
+    <div class="progress"></div>
+    <div class="yrbar"><nav class="yrs" aria-label="Year level">${tabs}</nav><span class="fill"></span></div>
+    <header class="brandbar">
+      <a class="brand" href="home.html">${CHIP_SVG}<span class="brand-pixel">COMENGAGE</span></a>
+      <button class="menu-btn" aria-label="Open menu">${LIST_SVG}</button>
+    </header>
+    <div class="scrim"></div>
+    <aside class="drawer" aria-label="Menu">
+      <button class="x" aria-label="Close menu">✕</button>
+      ${link("javascript:history.back()", "⬅️", "BACK")}${link("home.html", "🏠", "HOME")}${link("about.html", "❓", "ABOUT")}${link("creators.html", "👤", "CREATORS")}
+      ${link("#", "🚪", "LOG OUT", 'id="logoutLink"')}
+    </aside>`);
+
+  const bar = $(".yrbar"), prog = $(".progress");
+  const toggle = open => body.classList.toggle("menu-open", open);
+  $(".menu-btn").onclick = () => toggle(true);
+  $(".scrim").onclick = $(".drawer .x").onclick = () => toggle(false);
+  $("#logoutLink").onclick = e => { e.preventDefault(); logout(); };
+  $(".yrs").onclick = e => {
+    const a = e.target.closest("a"); if (!a) return;
+    e.preventDefault(); setYear(+a.dataset.y);
+    document.querySelectorAll(".yrs a").forEach(x => x.toggleAttribute("aria-current", x === a));
+    if (window.onYear) window.onYear(+a.dataset.y);
+  };
+  addEventListener("keydown", e => { if (e.key === "Escape") toggle(false); });
+  const onScroll = () => {
+    bar.classList.toggle("scrolled", scrollY > 8);
+    prog.style.transform = `scaleX(${scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)})`;
+  };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  setTimeout(() => pixelate(), 0);
+  initMotion();
+}
+
+/* motion: letters rise, scroll reveal, tilt + spotlight cards (also re-run after a page draws new content) */
+function initMotion(root = document) {
+  pixelate(root);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  root.querySelectorAll("[data-split]:not(.done)").forEach(h => {
+    h.classList.add("done"); let c = 0;
+    h.innerHTML = h.textContent.split(" ").map(w =>
+      `<span class="w">${[...w].map(ch => `<span class="ch" style="--c:${c++}">${ch}</span>`).join("")}</span>`).join(" ");
+  });
+  const io = initMotion.io = initMotion.io || new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }), { threshold: .15 });
+  root.querySelectorAll("[data-reveal]:not(.in)").forEach(n => io.observe(n));
+  root.querySelectorAll(".btn:not(.armed)").forEach(b => {      /* magnetic buttons */
+    b.classList.add("armed");
+    b.addEventListener("pointermove", e => {
+      const r = b.getBoundingClientRect();
+      b.style.setProperty("--tx", (e.clientX - r.left - r.width / 2) * .2 + "px");
+      b.style.setProperty("--ty", (e.clientY - r.top - r.height / 2) * .3 + "px");
+    });
+    b.addEventListener("pointerleave", () => { b.style.setProperty("--tx", "0px"); b.style.setProperty("--ty", "0px"); });
+  });
+  root.querySelectorAll(".tilt:not(.armed)").forEach(card => {
+    card.classList.add("armed");
+    card.addEventListener("pointermove", e => {
+      const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      card.style.setProperty("--mx", x * 100 + "%"); card.style.setProperty("--my", y * 100 + "%");
+      card.style.setProperty("--rx", (.5 - y) * 8 + "deg"); card.style.setProperty("--ry", (x - .5) * 8 + "deg");
+    });
+    card.addEventListener("pointerleave", () => { card.style.setProperty("--rx", "0deg"); card.style.setProperty("--ry", "0deg"); });
+  });
+}
+document.addEventListener("DOMContentLoaded", initShell);
+
+/* ===== pixel-art emoji: draw the emoji tiny, cut it to a few flat colors, show it enlarged without smoothing ===== */
+const _px = {};
+function pixelEmoji(ch, n = 20) {
+  if (_px[ch]) return _px[ch];
+  const c = document.createElement("canvas"); c.width = c.height = n;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = `${n * .78}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  g.fillText(ch, n / 2, n / 2 + n * .06);
+  const im = g.getImageData(0, 0, n, n), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i + 3] = d[i + 3] > 110 ? 255 : 0;
+    for (let k = 0; k < 3; k++) d[i + k] = Math.min(255, Math.round(d[i + k] / 85) * 85);
+  }
+  g.putImageData(im, 0, 0);
+  return _px[ch] = c.toDataURL();
+}
+function px(ch) { return `<i class="px" data-e="${ch}"></i>`; }
+function pixelate(root = document) {
+  root.querySelectorAll("i.px:not([data-done])").forEach(el => {
+    el.dataset.done = 1; el.style.backgroundImage = `url(${pixelEmoji(el.dataset.e)})`;
+  });
+}
+document.addEventListener("DOMContentLoaded", () => pixelate());

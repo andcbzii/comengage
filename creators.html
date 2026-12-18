@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Creators · COMENGage</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-app>
+  <main class="wrap center">
+    <div class="dino-row" data-reveal><svg id="dino" viewBox="0 0 16 16" aria-hidden="true"></svg>
+      <div class="logo-syn"><span>SYNTAX</span><em>eRAWR</em></div></div>
+    <div class="win" data-reveal style="--i:1">
+      <div class="title"><i>x</i></div>
+      <div class="body"><div class="dino-row" style="transform:scale(.7)"><span class="logo-syn"><span style="font-size:1.4rem">SYNTAX</span><em style="font-size:1.4rem">eRAWR</em></span></div>
+        <div class="bar" aria-hidden="true"></div>
+        <ul class="crew" id="list" hidden></ul>
+        <button id="view">View</button></div>
+    </div>
+  </main>
+  <script src="js/app.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    const rows = ["........######..","........##.#####","........########","........########","........#####...","#.......#####...","#......######...","##...#########..","###########.##..","###########.#...",".##########.....","..########......","...#######......","....#####.......","....##..##......","....#...#......."];
+    $("#dino").innerHTML = rows.map((r, y) => [...r].map((c, x) => c === "#" ?
+      `<rect x="${x}" y="${y}" width="1" height="1" fill="${x === 11 && y === 1 ? "#001f3f" : "#8f949c"}"/>` : "").join("")).join("");
+    $(".bar").innerHTML = Array.from({ length: 11 }, (_, k) => `<i style="--k:${k}"></i>`).join("");
+    $("#list").innerHTML = CREATORS.map(n => `<li>${n}</li>`).join("");
+    $("#view").onclick = () => { const l = $("#list"); l.hidden = !l.hidden; $("#view").textContent = l.hidden ? "View" : "Hide"; };
+    initMotion();
+  </script>
+</body>
+</html>

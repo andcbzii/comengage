@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home · COMENGage</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-app>
+  <main class="wrap center">
+    <section class="hero"><p class="tag-line" data-reveal>Don't hesitate, let's comengage</p></section>
+    <div class="picks">
+      <div class="pick" data-reveal style="--i:1"><a class="bigcard blue tilt" href="study.html?mode=cpeskwela"><span class="ico" id="i1"></span>CPEskwela</a>
+        <p>Watch and learn with other COMPanions!</p></div>
+      <div class="pick" data-reveal style="--i:2"><a class="bigcard yel tilt" href="study.html?mode=compete"><span class="ico" id="i2"></span>COMPete</a>
+        <p>Play with COMPanions!!</p></div>
+    </div>
+  </main>
+  <script src="js/app.js"></script>
+  <script>
+    $("#i1").innerHTML = px("📺"); $("#i2").innerHTML = px("💡");
+    initMotion();
+  </script>
+</body>
+</html>
